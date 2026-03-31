@@ -1,0 +1,62 @@
+#pragma once
+
+class Game{
+    SDL_Window* window;
+    bool quit;
+
+    int init(int width,int height,string windowTitle){
+        if (SDL_Init(SDL_INIT_VIDEO) < 0) throw "SDL could not initialize! SDL_Error: "; 
+        window = SDL_CreateWindow(windowTitle.c_str(), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height, SDL_WINDOW_SHOWN);
+        if (window == NULL) throw "Window could not be created! SDL_Error:";
+        renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+        if (renderer == NULL) throw "Renderer could not be created! SDL_Error:";
+        return 0;
+    }
+
+  protected:
+    virtual void setup()=0;
+    virtual void update(float dt)=0;
+    virtual void keyHandler(SDL_Keycode symbol)=0;
+    virtual void draw()=0;
+    SDL_Renderer* renderer;
+    string windowTitle;
+    int width,height;
+
+  public:
+    Game(int newWidth=640,int newHeight=480,string newTitle="Boring Title"){ 
+        width=newWidth;
+        height=newHeight;
+        windowTitle=newTitle; 
+    }
+    void run(){
+        quit=false;
+        SDL_Event e;
+        try {
+            init(width,height,windowTitle);
+            setup();
+            int last=SDL_GetTicks();
+            while (!quit) {
+                int now=SDL_GetTicks();
+                float dt=(float)(now-last)/1000.0;
+                last=now;
+                update(dt);
+                while (SDL_PollEvent(&e) != 0) {
+                    if (e.type == SDL_QUIT) quit=true;
+                    else if (e.type== SDL_KEYDOWN) keyHandler(e.key.keysym.sym);
+                }
+                SDL_RenderClear(renderer);
+                draw();
+                SDL_RenderPresent(renderer);
+                SDL_Delay(1000/240);
+            }
+        }
+        catch (char const* err) {
+            cerr << err << endl; 
+        }
+    }
+    ~Game(){
+      SDL_DestroyRenderer(renderer);
+      SDL_DestroyWindow(window);
+      SDL_Quit();
+    }
+};
